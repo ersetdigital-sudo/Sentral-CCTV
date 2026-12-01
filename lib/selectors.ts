@@ -1,4 +1,4 @@
-import { addDays, daysBetween } from './format'
+import { addDays, daysBetween, isoDate } from './format'
 import type { Customer, DB, Job, PriceType, Product, Purchase, Sale } from './types'
 
 export const productOf = (db: DB, id?: string) => db.products.find((p) => p.id === id)
@@ -35,17 +35,39 @@ export type CashFlow = {
   purchasesOut: number
   /** Biaya operasional toko (listrik, sewa, gaji, dll). */
   expensesOut: number
+  /** Saldo yang terbawa dari sebelum `since` (0 jika tanpa `since`). */
+  openingBalance: number
   balance: number
 }
 
-/** Saldo kas: semua uang masuk − belanja distributor − biaya operasional. */
-export function cashFlow(db: DB): CashFlow {
-  const salesIn = db.sales.reduce((a, s) => a + s.paid - s.change, 0)
-  const jobsIn = db.jobs.reduce((a, j) => a + j.paidAmount, 0)
+/**
+ * Saldo kas: saldo awal + uang masuk − belanja − biaya operasional.
+ * Dengan `since` (YYYY-MM-DD), transaksi sebelum tanggal itu dilipat jadi `openingBalance`
+ * dan angka masuk/keluar hanya menghitung sejak `since`. Tanpa `since` = semua waktu.
+ */
+export function cashFlow(db: DB, since?: string): CashFlow {
+  const sum = <T,>(l: T[], date: (x: T) => string, val: (x: T) => number, after: boolean) =>
+    l.reduce((a, x) => a + ((!since || isoDate(date(x)) >= since) === after ? val(x) : 0), 0)
+  const calc = (after: boolean) => ({
+    salesIn: sum(db.sales, (s) => s.date, (s) => s.paid - s.change, after),
+    // shortcut: pembayaran job dianggap masuk di tanggal jadwal (belum ada tanggal bayar), upgrade kalau ada kolom itu
+    jobsIn: sum(db.jobs, (j) => j.schedule, (j) => j.paidAmount, after),
+    purchasesOut: sum(db.purchases, (p) => p.date, purTotal, after),
+    expensesOut: sum(db.expenses, (e) => e.date, (e) => e.amount, after),
+  })
+  const b = calc(false)
+  const openingBalance = b.salesIn + b.jobsIn - b.purchasesOut - b.expensesOut
+  const { salesIn, jobsIn, purchasesOut, expensesOut } = calc(true)
   const totalIn = salesIn + jobsIn
-  const purchasesOut = db.purchases.reduce((a, p) => a + purTotal(p), 0)
-  const expensesOut = db.expenses.reduce((a, e) => a + e.amount, 0)
-  return { salesIn, jobsIn, totalIn, purchasesOut, expensesOut, balance: totalIn - purchasesOut - expensesOut }
+  return {
+    salesIn,
+    jobsIn,
+    totalIn,
+    purchasesOut,
+    expensesOut,
+    openingBalance,
+    balance: openingBalance + totalIn - purchasesOut - expensesOut,
+  }
 }
 
 export const custSales = (db: DB, cid: string) => db.sales.filter((s) => s.custId === cid)

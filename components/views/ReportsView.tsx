@@ -7,7 +7,7 @@ import { BarChart } from '@/components/charts'
 import { CashCard, DataTable, Note, PageHead, type Cell } from '@/components/ui'
 import { useToast } from '@/components/Toast'
 import { useStore } from '@/lib/store'
-import { daysAgo, downloadCSV, fDate, fDateTime, fDay, isoDate, rp } from '@/lib/format'
+import { daysAgo, downloadCSV, fDate, fDateTime, fDay, isoDate, monthName, monthStart, rp } from '@/lib/format'
 import { cashFlow, jobTotal, topProducts } from '@/lib/selectors'
 
 export default function ReportsView() {
@@ -41,7 +41,9 @@ export default function ReportsView() {
 
   if (!ready) return null
 
-  const cash = cashFlow(db)
+  const cash = cashFlow(db, monthStart())
+  const monthLabel = monthName()
+  const labaBersih = report.laba + report.jasa - report.biaya
 
   const unpaid = [
     ...db.sales
@@ -146,10 +148,12 @@ export default function ReportsView() {
               ['Total Pembelian Barang (periode)', report.beli],
               ['Biaya Operasional (periode)', report.biaya],
               ['Total Pengeluaran (periode)', report.beli + report.biaya],
-              ['Saldo Kas (semua waktu)', cash.balance],
-              ['Uang Masuk (semua waktu)', cash.totalIn],
-              ['Belanja Distributor (semua waktu)', cash.purchasesOut],
-              ['Biaya Operasional (semua waktu)', cash.expensesOut],
+              ['Estimasi Laba Bersih', labaBersih],
+              [`Saldo Kas (akhir ${monthLabel})`, cash.balance],
+              [`Saldo Awal ${monthLabel}`, cash.openingBalance],
+              [`Uang Masuk (${monthLabel})`, cash.totalIn],
+              [`Belanja Distributor (${monthLabel})`, cash.purchasesOut],
+              [`Biaya Operasional (${monthLabel})`, cash.expensesOut],
               ['Catatan', 'Estimasi dari data dummy, bukan laporan akuntansi final'],
             ])
             toast('File ringkasan diunduh')
@@ -164,8 +168,9 @@ export default function ReportsView() {
         totalIn={cash.totalIn}
         purchasesOut={cash.purchasesOut}
         expensesOut={cash.expensesOut}
-        badge="Semua waktu"
-        note="Uang yang sudah diterima (penjualan, piutang, instalasi) − belanja − biaya operasional"
+        openingBalance={cash.openingBalance}
+        badge={monthLabel}
+        note="Saldo awal bulan + uang masuk − belanja − biaya operasional (mulai dari 0 tiap tanggal 1)"
       />
 
       <Note tone="warn" icon="alert" style={{ marginBottom: 16 }}>
@@ -184,6 +189,13 @@ export default function ReportsView() {
             'var(--success)',
           )}
           {stat('Pendapatan Jasa', rp(report.jasa), 'Pekerjaan selesai')}
+          {stat('Biaya Operasional', rp(report.biaya), `${report.expenses.length} catatan`, 'var(--danger)')}
+          {stat(
+            'Estimasi Laba Bersih',
+            rp(labaBersih),
+            'Laba kotor + jasa − operasional',
+            labaBersih < 0 ? 'var(--danger)' : 'var(--success)',
+          )}
           {stat('Total Pembelian', rp(report.beli), 'Periode ini')}
           {stat(
             'Tagihan Belum Lunas',

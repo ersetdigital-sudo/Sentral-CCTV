@@ -151,13 +151,15 @@ export function CashCard({
   totalIn,
   purchasesOut,
   expensesOut = 0,
+  openingBalance,
   badge = 'Real-time',
-  note = 'Semua pemasukan (penjualan, piutang, instalasi) − belanja − biaya operasional',
+  note = 'Saldo awal + pemasukan (penjualan, piutang, instalasi) − belanja − biaya operasional',
 }: {
   balance: number
   totalIn: number
   purchasesOut: number
   expensesOut?: number
+  openingBalance?: number
   badge?: string
   note?: string
 }) {
@@ -181,6 +183,11 @@ export function CashCard({
         </div>
       </div>
       <div className="cash-chips">
+        {openingBalance !== undefined ? (
+          <span className="cash-chip">
+            <Icon name="wallet" /> Saldo awal <b>{rp(openingBalance)}</b>
+          </span>
+        ) : null}
         <span className="cash-chip in">
           <Icon name="arrowDown" /> Uang masuk <b>{rp(totalIn)}</b>
         </span>

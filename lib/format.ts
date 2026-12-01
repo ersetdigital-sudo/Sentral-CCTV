@@ -40,6 +40,11 @@ export const isoDate = (d: string | Date) => {
   )
 }
 
+/** Tanggal 1 bulan berjalan (YYYY-MM-DD, zona waktu lokal). */
+export const monthStart = () => isoDate(new Date()).slice(0, 8) + '01'
+
+export const monthName = () => new Date().toLocaleDateString('id-ID', { month: 'short', year: 'numeric' })
+
 export const mapsUrl = (a: string) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(a)
 
 /** Tambah hari ke tanggal (ISO string). */
