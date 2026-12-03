@@ -95,90 +95,101 @@ export default function ReportsView() {
     },
   ])
 
+  const today = isoDate(new Date())
+  const prevMonth = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1)
+  const pm = `${prevMonth.getFullYear()}-${String(prevMonth.getMonth() + 1).padStart(2, '0')}`
+  const presets = [
+    { key: 'month', label: 'Bulan ini', from: monthStart(), to: today },
+    { key: 'last', label: 'Bulan lalu', from: `${pm}-01`, to: `${pm}-${String(new Date(prevMonth.getFullYear(), prevMonth.getMonth() + 1, 0).getDate()).padStart(2, '0')}` },
+    { key: '7', label: '7 hari', from: isoDate(daysAgo(6)), to: today },
+    { key: '30', label: '30 hari', from: isoDate(daysAgo(29)), to: today },
+  ]
+  const activePreset = presets.find((x) => x.from === from && x.to === to)?.key
+
+  const exportSales = () => {
+    downloadCSV(`penjualan_${from}_${to}.csv`, [
+      ['Invoice', 'Tanggal', 'Pelanggan', 'Kasir', 'Metode', 'Status', 'Subtotal', 'Diskon', 'Total', 'Modal', 'Estimasi Laba'],
+      ...report.sales.map((s) => {
+        const c = s.items.reduce((a, i) => a + i.cost * i.qty, 0)
+        return [
+          s.inv,
+          fDateTime(s.date),
+          db.customers.find((x) => x.id === s.custId)?.name ?? '-',
+          s.cashier,
+          s.method,
+          s.status,
+          s.subtotal,
+          s.discount,
+          s.total,
+          c,
+          s.total - c,
+        ]
+      }),
+    ])
+    toast('File penjualan diunduh')
+  }
+
+  const exportSummary = () => {
+    downloadCSV(`ringkasan_${from}_${to}.csv`, [
+      ['Keterangan', 'Nilai (Rp)'],
+      ['Total Omzet', report.omzet],
+      ['Modal Barang Terjual', report.modal],
+      ['Estimasi Laba Kotor', report.laba],
+      ['Pendapatan Jasa Instalasi', report.jasa],
+      ['Total Pembelian Barang (periode)', report.beli],
+      ['Biaya Operasional (periode)', report.biaya],
+      ['Total Pengeluaran (periode)', report.beli + report.biaya],
+      ['Estimasi Laba Bersih', labaBersih],
+      [`Saldo Kas (akhir ${monthLabel})`, cash.balance],
+      [`Saldo Awal ${monthLabel}`, cash.openingBalance],
+      [`Uang Masuk (${monthLabel})`, cash.totalIn],
+      [`Belanja Distributor (${monthLabel})`, cash.purchasesOut],
+      [`Biaya Operasional (${monthLabel})`, cash.expensesOut],
+      ['Catatan', 'Estimasi dari data dummy, bukan laporan akuntansi final'],
+    ])
+    toast('File ringkasan diunduh')
+  }
+
   return (
     <>
       <PageHead title="Laporan" />
 
-      <div className="toolbar">
-        <div className="field">
-          <label>Dari</label>
-          <input type="date" className="input" value={from} onChange={(e) => upd('from', e.target.value)} />
+      <div className="rf">
+        <div className="rf-seg" role="tablist" aria-label="Periode laporan">
+          {presets.map((x) => (
+            <button
+              key={x.key}
+              role="tab"
+              aria-selected={activePreset === x.key}
+              className={activePreset === x.key ? 'on' : ''}
+              onClick={() => {
+                setFrom(x.from)
+                setTo(x.to)
+              }}
+            >
+              {x.label}
+            </button>
+          ))}
         </div>
-        <div className="field">
-          <label>Sampai</label>
-          <input type="date" className="input" value={to} onChange={(e) => upd('to', e.target.value)} />
+
+        <label className={`rf-range${activePreset ? '' : ' custom'}`}>
+          <Icon name="calendar" />
+          <input type="date" aria-label="Dari tanggal" value={from} max={to} onChange={(e) => upd('from', e.target.value)} />
+          <span className="rf-arrow">→</span>
+          <input type="date" aria-label="Sampai tanggal" value={to} min={from} onChange={(e) => upd('to', e.target.value)} />
+        </label>
+
+        <div className="rf-grow" />
+
+        <div className="rf-export">
+          <span className="rf-lbl">Ekspor CSV</span>
+          <button className="btn sm" onClick={exportSales}>
+            <Icon name="download" /> Penjualan
+          </button>
+          <button className="btn sm" onClick={exportSummary}>
+            <Icon name="download" /> Ringkasan
+          </button>
         </div>
-        <button
-          className="btn"
-          onClick={() => {
-            setFrom(monthStart())
-            setTo(isoDate(new Date()))
-          }}
-        >
-          Bulan ini
-        </button>
-        <button
-          className="btn"
-          onClick={() => {
-            setFrom(isoDate(daysAgo(6)))
-            setTo(isoDate(new Date()))
-          }}
-        >
-          7 hari
-        </button>
-        <div className="grow" />
-        <button
-          className="btn"
-          onClick={() => {
-            downloadCSV(`penjualan_${from}_${to}.csv`, [
-              ['Invoice', 'Tanggal', 'Pelanggan', 'Kasir', 'Metode', 'Status', 'Subtotal', 'Diskon', 'Total', 'Modal', 'Estimasi Laba'],
-              ...report.sales.map((s) => {
-                const c = s.items.reduce((a, i) => a + i.cost * i.qty, 0)
-                return [
-                  s.inv,
-                  fDateTime(s.date),
-                  db.customers.find((x) => x.id === s.custId)?.name ?? '-',
-                  s.cashier,
-                  s.method,
-                  s.status,
-                  s.subtotal,
-                  s.discount,
-                  s.total,
-                  c,
-                  s.total - c,
-                ]
-              }),
-            ])
-            toast('File penjualan diunduh')
-          }}
-        >
-          <Icon name="download" /> Ekspor CSV Penjualan
-        </button>
-        <button
-          className="btn"
-          onClick={() => {
-            downloadCSV(`ringkasan_${from}_${to}.csv`, [
-              ['Keterangan', 'Nilai (Rp)'],
-              ['Total Omzet', report.omzet],
-              ['Modal Barang Terjual', report.modal],
-              ['Estimasi Laba Kotor', report.laba],
-              ['Pendapatan Jasa Instalasi', report.jasa],
-              ['Total Pembelian Barang (periode)', report.beli],
-              ['Biaya Operasional (periode)', report.biaya],
-              ['Total Pengeluaran (periode)', report.beli + report.biaya],
-              ['Estimasi Laba Bersih', labaBersih],
-              [`Saldo Kas (akhir ${monthLabel})`, cash.balance],
-              [`Saldo Awal ${monthLabel}`, cash.openingBalance],
-              [`Uang Masuk (${monthLabel})`, cash.totalIn],
-              [`Belanja Distributor (${monthLabel})`, cash.purchasesOut],
-              [`Biaya Operasional (${monthLabel})`, cash.expensesOut],
-              ['Catatan', 'Estimasi dari data dummy, bukan laporan akuntansi final'],
-            ])
-            toast('File ringkasan diunduh')
-          }}
-        >
-          <Icon name="download" /> Ekspor CSV Ringkasan
-        </button>
       </div>
 
       <CashCard
