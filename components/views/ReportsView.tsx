@@ -13,7 +13,7 @@ import { cashFlow, jobTotal, topProducts } from '@/lib/selectors'
 export default function ReportsView() {
   const { db, ready } = useStore()
   const toast = useToast()
-  const [from, setFrom] = useState(isoDate(daysAgo(6)))
+  const [from, setFrom] = useState(monthStart())
   const [to, setTo] = useState(isoDate(new Date()))
 
   const report = useMemo(() => {
@@ -108,6 +108,24 @@ export default function ReportsView() {
           <label>Sampai</label>
           <input type="date" className="input" value={to} onChange={(e) => upd('to', e.target.value)} />
         </div>
+        <button
+          className="btn"
+          onClick={() => {
+            setFrom(monthStart())
+            setTo(isoDate(new Date()))
+          }}
+        >
+          Bulan ini
+        </button>
+        <button
+          className="btn"
+          onClick={() => {
+            setFrom(isoDate(daysAgo(6)))
+            setTo(isoDate(new Date()))
+          }}
+        >
+          7 hari
+        </button>
         <div className="grow" />
         <button
           className="btn"

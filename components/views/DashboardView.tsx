@@ -6,7 +6,7 @@ import { Spark, StackChart } from '@/components/charts'
 import { Badge, CashCard, CountUp, DataTable, JobBadge, PageHead, PayBadge, type Cell } from '@/components/ui'
 import { useStore } from '@/lib/store'
 import { cashFlow, custDebt, topProducts } from '@/lib/selectors'
-import { dayKey, daysAgo, fDateTime, fDay, monthName, monthStart, rp } from '@/lib/format'
+import { dayKey, daysAgo, fDateTime, fDay, isoDate, monthName, monthStart, rp } from '@/lib/format'
 import type { IconName } from '@/lib/icons'
 import { JOB_STATUS } from '@/lib/types'
 
@@ -24,6 +24,12 @@ export default function DashboardView() {
   const tot = (l: { total: number }[]) => l.reduce((a, s) => a + s.total, 0)
 
   const trend = (a: number, b: number) => {
+    if (!a && !b)
+      return (
+        <span className="trend">
+          <Icon name="arrowUp" /> 0%
+        </span>
+      )
     if (!b)
       return (
         <span className="trend up">
@@ -43,7 +49,15 @@ export default function DashboardView() {
     ['Terjadwal', 'Dalam Pengerjaan', 'Survey Lokasi', 'Menunggu Konfirmasi'].includes(j.status),
   )
   const debt = db.customers.reduce((a, c) => a + custDebt(db, c.id), 0)
-  const cash = cashFlow(db, monthStart())
+  const since = monthStart()
+  const cash = cashFlow(db, since)
+  // Target bulanan: hanya data bulan berjalan, otomatis mulai dari 0 tiap tanggal 1.
+  const monthSales = db.sales.filter((s) => isoDate(s.date) >= since)
+  const monthOmzet = tot(monthSales)
+  const monthJobsDone = db.jobs.filter(
+    (j) => j.status === 'Selesai' && isoDate(j.history.find((h) => h.status === 'Selesai')?.date || j.schedule) >= since,
+  ).length
+  const weekTrx = [6, 5, 4, 3, 2, 1, 0].reduce((a, n) => a + sumDay(n).length, 0)
 
   const days: { label: string; a: number; b: number }[] = []
   for (let d = 6; d >= 0; d--) {
@@ -121,7 +135,7 @@ export default function DashboardView() {
             <CountUp value={today.length} />
           </div>
           <div className="kpi-foot">
-            <span>{db.sales.length} transaksi minggu ini</span>
+            <span>{weekTrx} transaksi 7 hari terakhir</span>
           </div>
           <Spark values={[6, 5, 4, 3, 2, 1, 0].map((n) => sumDay(n).length)} color="#2563EB" />
         </div>
@@ -182,9 +196,9 @@ export default function DashboardView() {
             </button>
           </div>
           <div className="card-b tgt-grid" style={{ paddingTop: 4 }}>
-            {tgt('Omzet', week * 3.2, 120000000, (v) => rp(v).replace('Rp', 'Rp '))}
-            {tgt('Transaksi', db.sales.length * 3, 150, (v) => `${Math.round(v)} trx`)}
-            {tgt('Instalasi Selesai', db.jobs.filter((j) => j.status === 'Selesai').length + 6, 12, (v) => `${v} job`)}
+            {tgt('Omzet', monthOmzet, 120000000, (v) => rp(v).replace('Rp', 'Rp '))}
+            {tgt('Transaksi', monthSales.length, 150, (v) => `${Math.round(v)} trx`)}
+            {tgt('Instalasi Selesai', monthJobsDone, 12, (v) => `${v} job`)}
           </div>
         </div>
       </div>
