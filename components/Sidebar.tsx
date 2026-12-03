@@ -23,7 +23,7 @@ export function Sidebar() {
         {ROUTES.map((r) => (
           <div key={r.key}>
             {r.sep ? <div className="sep">{r.sep}</div> : null}
-            <Link href={r.path} className={pathname.startsWith(r.path) ? 'active' : undefined} data-page={r.key}>
+            <Link href={r.path} className={pathname.startsWith(r.path) ? 'active' : undefined} data-page={r.key} title={r.label}>
               <Icon name={r.icon} />
               <span>{r.label}</span>
             </Link>

@@ -3445,3 +3445,43 @@ table.tbl {
     justify-content: center;
   }
 }
+
+/* ---------- Sidebar bisa dibuka-tutup (desktop: menciut jadi ikon) ---------- */
+@media (min-width: 1025px) {
+  .menu-btn {
+    display: inline-grid;
+  }
+  .sidebar,
+  .main {
+    transition: width 0.2s ease, margin-left 0.2s ease;
+  }
+  body.sb-collapsed {
+    --sidebar: 76px;
+  }
+  body.sb-collapsed .sidebar {
+    overflow-x: hidden;
+  }
+  body.sb-collapsed .brand {
+    justify-content: center;
+    padding: 18px 0;
+  }
+  body.sb-collapsed .brand > div:not(.brand-logo),
+  body.sb-collapsed .nav a span {
+    display: none;
+  }
+  body.sb-collapsed .nav {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  body.sb-collapsed .nav a {
+    justify-content: center;
+    padding: 12px 0;
+  }
+  body.sb-collapsed .nav .sep {
+    font-size: 0;
+    height: 1px;
+    padding: 0;
+    margin: 10px 8px;
+    background: var(--border);
+  }
+}

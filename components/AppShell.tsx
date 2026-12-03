@@ -20,6 +20,13 @@ export function AppShell({
   const pathname = usePathname()
   const { error, clearError } = useStore()
 
+  // Pulihkan pilihan sidebar (desktop) dari kunjungan sebelumnya.
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('sb-collapsed') === '1') document.body.classList.add('sb-collapsed')
+    } catch {}
+  }, [])
+
   // Ganti halaman → tutup panel navigasi & keranjang (mobile).
   useEffect(() => {
     document.body.classList.remove('nav-open', 'cart-open')

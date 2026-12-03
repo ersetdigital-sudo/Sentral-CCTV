@@ -46,8 +46,19 @@ export function Topbar({ fullName, email }: { fullName: string; email: string })
       <button
         className="icon-btn menu-btn"
         id="menuBtn"
-        aria-label="Buka menu"
-        onClick={() => document.body.classList.toggle('nav-open')}
+        aria-label="Buka/tutup menu"
+        title="Buka/tutup menu"
+        onClick={() => {
+          // Ponsel & tablet: drawer. Desktop: sidebar menciut jadi deretan ikon (diingat di browser).
+          if (window.matchMedia('(max-width: 1024px)').matches) {
+            document.body.classList.toggle('nav-open')
+            return
+          }
+          const collapsed = document.body.classList.toggle('sb-collapsed')
+          try {
+            localStorage.setItem('sb-collapsed', collapsed ? '1' : '0')
+          } catch {}
+        }}
       >
         <Icon name="menu" />
       </button>
